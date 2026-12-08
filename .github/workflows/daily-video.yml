@@ -1,33 +1,63 @@
 name: Wise County Daily Video
 on:
   schedule:
-    - cron: '0 13 * * 1-5'
+    # Weekday briefing. The briefing doc is written about 7:45 a.m. Central, so start after it.
+    - cron: '15 14 * * 1-5'
+    # Friday Council Roundup, after the roundup routine saves its script (about 7:50 a.m. Central).
+    - cron: '35 14 * * 5'
   workflow_dispatch:
+    inputs:
+      script_prefix:
+        description: 'Which script: "Wise County Briefing" or "Wise County Council Roundup"'
+        default: 'Wise County Briefing'
+      script_doc_id:
+        description: 'Optional: a Google Doc ID to use instead of today''s script'
+        default: ''
+      script_text:
+        description: 'Optional: script text to use instead of a Drive doc'
+        default: ''
+      test_mode:
+        description: 'Test only: make the video, skip YouTube, site and log'
+        type: boolean
+        default: true
+      voice_speed:
+        description: 'Voice speed, 0.5 to 1.5'
+        default: '1.1'
   repository_dispatch:
-    types: [briefing-ready]
+    types: [briefing-ready, roundup-ready]
+
+concurrency:
+  group: video-${{ github.event.schedule || github.event.action || github.run_id }}
 
 jobs:
   generate-and-upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
       - run: npm ci
       - name: Run pipeline
         env:
           HEYGEN_API_KEY: ${{ secrets.HEYGEN_API_KEY }}
           HEYGEN_AVATAR_ID: ${{ secrets.HEYGEN_AVATAR_ID }}
           HEYGEN_VOICE_ID: ${{ secrets.HEYGEN_VOICE_ID }}
+          HEYGEN_VOICE_SPEED: ${{ inputs.voice_speed || '1.1' }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           DRIVE_SCRIPTS_FOLDER_ID: ${{ secrets.DRIVE_SCRIPTS_FOLDER_ID }}
+          SCRIPT_PREFIX: ${{ inputs.script_prefix || ((github.event.schedule == '35 14 * * 5' || github.event.action == 'roundup-ready') && 'Wise County Council Roundup') || 'Wise County Briefing' }}
+          SCRIPT_DOC_ID: ${{ inputs.script_doc_id }}
+          SCRIPT_TEXT: ${{ inputs.script_text }}
+          TEST_MODE: ${{ inputs.test_mode }}
           YOUTUBE_PLAYLIST_ID: ${{ secrets.YOUTUBE_PLAYLIST_ID }}
           YOUTUBE_PRIVACY: 'public'
           LOG_SHEET_ID: '1hSj79AGsSfUMAelXmN-qlXiH1E5cgZIHL2fwmwH7maI'
           NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+          SITE_REPO_TOKEN: ${{ secrets.SITE_REPO_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run pipeline
