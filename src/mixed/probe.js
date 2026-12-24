@@ -38,4 +38,10 @@ out.voiceCapabilities = { status: caps.status, data: caps.json?.data ?? caps.tex
 
 await mkdir('out', { recursive: true });
 await writeFile('out/probe.json', JSON.stringify(out, null, 2));
+for (const l of looks) console.log('look: ' + JSON.stringify({ name: l.name, type: l.type, engines: l.engines, status: l.status, configured: l.isConfigured, w: l.w, h: l.h }));
+if (out.configuredLookDirect) console.log('configured look (direct): ' + JSON.stringify({ status: out.configuredLookDirect.status, name: out.configuredLookDirect.data?.name, type: out.configuredLookDirect.data?.avatar_type, engines: out.configuredLookDirect.data?.supported_api_engines }));
+for (const x of out.voices) console.log('voice: ' + JSON.stringify({ name: x.name, mode: x.mode, status: x.status, configured: x.isConfigured }));
+if (out.voicesError) console.log('voices error: ' + out.voicesError);
+console.log('voice capabilities: ' + JSON.stringify(out.voiceCapabilities).slice(0, 1500));
+console.log('plan fields: ' + JSON.stringify(Object.keys(out.user.plan || {})) + ' account keys: ' + JSON.stringify(out.user.keys));
 console.log('Probe done: looks ' + looks.length + ', configured avatar found: ' + out.configuredAvatarFound + ', voices ' + out.voices.length + ', configured voice found: ' + out.configuredVoiceFound);

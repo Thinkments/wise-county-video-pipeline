@@ -1,0 +1,13 @@
+{
+  "show": "Wise County Council Roundup",
+  "date": "December 24, 2026",
+  "slides": [
+    { "match": "On December fourteenth", "town": "Decatur", "kicker": "Decatur City Council · Dec. 14", "headline": "Land for a bigger water plant", "stat": "$1M", "statLabel": "for 10 acres, plus 8.8 acres donated", "source": "Wise County Messenger, Dec. 16, 2026" },
+    { "match": "The council also approved", "town": "Decatur", "kicker": "Decatur City Council · Dec. 14", "headline": "Water capacity doubles by 2029", "stat": "3 → 6", "statLabel": "million gallons a day", "source": "Wise County Messenger, Dec. 16, 2026" },
+    { "match": "Same night", "town": "Decatur", "kicker": "Decatur City Council · Dec. 14", "headline": "Data center rules, before any data center", "stat": "6-0", "statLabel": "vote · Eagles Landing Business Park", "source": "Wise County Messenger, Dec. 15, 2026" },
+    { "match": "In Bridgeport", "town": "Bridgeport", "kicker": "Bridgeport City Council · Dec. 10", "headline": "City manager search goes on", "stat": "Dec. 28", "statLabel": "next council meeting · 6 PM · City Hall", "source": "Wise County Messenger, Dec. 15, 2026 · City of Bridgeport" },
+    { "match": "Wise County has a new", "town": "Paradise", "kicker": "Wise County", "headline": "New emergency management coordinator", "stat": "Jan. 1", "statLabel": "Douglas Parsons of Paradise takes over", "source": "Wise County Messenger, Dec. 10, 2026" },
+    { "match": "And in Boyd", "town": "Boyd", "kicker": "Boyd City Council", "headline": "December meeting canceled", "stat": "Jan. 5", "statLabel": "next meeting · 6 PM · Boyd Community Center", "source": "Wise County Messenger, Dec. 14, 2026" },
+    { "match": "That's your Council Roundup", "town": "", "kicker": "Wise County Council Roundup", "headline": "Merry Christmas, Wise County", "stat": "", "statLabel": "", "source": "" }
+  ]
+}
