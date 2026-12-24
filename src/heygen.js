@@ -77,8 +77,8 @@ export async function generateAgentVideo(script, title) {
     ...(config.heygen.voiceId ? { voice_id: config.heygen.voiceId } : {}),
   };
   let r = await api('/v3/video-agents', { method: 'POST', body: JSON.stringify(body) });
-  if (!r.ok && r.status === 400 && (body.avatar_id || body.voice_id)) {
-    // The avatar or voice IDs stored for the older API may not fit Video Agent; let the prompt pick Corey's.
+  if (!r.ok && [400, 403, 404, 422].includes(r.status) && (body.avatar_id || body.voice_id)) {
+    // The stored avatar or voice IDs may belong to another HeyGen account or not fit Video Agent; let the prompt pick a presenter.
     log('Video Agent refused the stored avatar or voice ID (' + r.body.slice(0, 200) + '), retrying by name');
     delete body.avatar_id; delete body.voice_id;
     r = await api('/v3/video-agents', { method: 'POST', body: JSON.stringify(body) });
