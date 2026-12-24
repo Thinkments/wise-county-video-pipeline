@@ -44,6 +44,8 @@ export const config = {
   // Test runs make the video but skip YouTube, the site update and the run log.
   testMode: ['1', 'true', 'yes'].includes(String(process.env.TEST_MODE || '').toLowerCase()),
   dryRun: process.argv.includes('--dry-run'),
+  // Stop before HeyGen when a script is far longer than a 90-second read, so a long doc can't run up a big render bill.
+  maxScriptWords: num(process.env.MAX_SCRIPT_WORDS, 450),
   maxPollMinutes: num(process.env.HEYGEN_MAX_POLL_MINUTES, 45),
   pollIntervalMs: 20000,
 };

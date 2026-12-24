@@ -41,6 +41,9 @@ async function main() {
     si = await getTodaysScript();
     const spoken = cleanScript(si.script);
     log('Script: ' + si.fileName + ' (' + wordCount(spoken) + ' words)');
+    if (wordCount(spoken) > config.maxScriptWords) {
+      throw new Error('Script is ' + wordCount(spoken) + ' words, over the ' + config.maxScriptWords + '-word limit (about 3 minutes). Stopped before HeyGen so nothing was charged.');
+    }
     if (config.dryRun) { await writeRunLog({ date: si.date, scriptFile: si.fileName, status: 'dry-run' }); return; }
 
     const title = titleFor(si.date);
