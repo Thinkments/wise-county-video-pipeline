@@ -10,12 +10,16 @@ const OUT = 'out';
 const W = 1920, H = 1080;
 const VOICE_SPEED = 1.1;
 // Prices from the account's own API price list (platform.heygen.com/pricing, Dec 24, 2026).
-const RATE = { 'heygen-avatar-6-turbo': 0.05, avatar_iii: 0.01 };
+// Photo-avatar rates: Avatar 6 Turbo 1080p $0.05/s, Avatar III photo $0.0165/s.
+const RATE = { 'heygen-avatar-6-turbo': 0.05, avatar_iii: 0.0165 };
 const TTS_PER_CHAR = 15 / 1e6;
 const MAX_AVATAR_SECONDS = 24; // keeps the test well under $2
 
-const avatarId = process.env.HEYGEN_AVATAR_ID;
-const voiceId = process.env.HEYGEN_VOICE_ID;
+let avatarId = process.env.HEYGEN_AVATAR_ID;
+let voiceId = process.env.HEYGEN_VOICE_ID;
+// Which of Corey's own looks and cloned voices to use (by name, from the free checks).
+const LOOK_NAME = process.env.MIXED_LOOK_NAME || 'Podcast host in blue hoodie';
+const VOICE_NAME = process.env.MIXED_VOICE_NAME || 'corey spicer';
 const script = (process.env.SCRIPT_TEXT || '').trim();
 const log = (m) => console.log('[mixed] ' + m);
 const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
@@ -34,7 +38,12 @@ const estSec = (t) => words(t) / ((155 / 60) * VOICE_SPEED);
 
 // ---------- Pick the engine from the look ----------
 const probe = JSON.parse(await readFile(OUT + '/probe.json', 'utf8'));
-const look = (probe.looks || []).find((l) => l.isConfigured) || probe.configuredLookDirect?.data || {};
+const named = (probe.looks || []).filter((l) => l.name === LOOK_NAME && l.status === 'completed').sort((a, b) => (b.w || 0) - (a.w || 0))[0];
+const look = named || (probe.looks || []).find((l) => l.isConfigured) || {};
+if (look.id) avatarId = look.id;
+const v = (probe.voices || []).find((x) => x.name === VOICE_NAME && x.status === 'ACTIVE');
+if (v) voiceId = v.id;
+log('Look: ' + look.name + ' (' + look.type + '), voice: ' + (v ? v.name + ' (' + v.mode + ' clone)' : 'stored voice setting'));
 const engines = look.engines || look.supported_api_engines || [];
 const engine = engines.includes('heygen-avatar-6-turbo') ? 'heygen-avatar-6-turbo' : engines.includes('avatar_iii') ? 'avatar_iii' : null;
 if (!engine) throw new Error('This look supports neither Avatar 6 Turbo nor Avatar III: ' + JSON.stringify(engines));
