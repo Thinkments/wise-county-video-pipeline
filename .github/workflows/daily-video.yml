@@ -72,6 +72,9 @@ jobs:
           HEYGEN_AVATAR_ID: ${{ secrets.HEYGEN_AVATAR_ID }}
           HEYGEN_VOICE_ID: ${{ secrets.HEYGEN_VOICE_ID }}
         run: node src/mixed/probe.js
+      - name: Install ffmpeg
+        if: ${{ inputs.run_kind == 'mixed' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
       - name: Mixed test video
         if: ${{ inputs.run_kind == 'mixed' }}
         env:

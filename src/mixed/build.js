@@ -82,8 +82,14 @@ async function tts(text) {
   return r.json.data || r.json;
 }
 
+// Reuse finished clips from an earlier try with the same text, so a retry never pays twice.
 const ids = {};
-for (const [name, text] of avatarClips) ids[name] = await renderAvatar(name, text);
+const prior = await hg('/v3/videos?limit=50&title=' + encodeURIComponent('Mixed test '));
+for (const [name] of avatarClips) {
+  const hit = (prior.json?.data || []).find((x) => x.title === 'Mixed test ' + name && x.status === 'completed');
+  if (hit) { ids[name] = hit.id; log('Reusing finished clip ' + name); }
+}
+for (const [name, text] of avatarClips) if (!ids[name]) ids[name] = await renderAvatar(name, text);
 log('Avatar clips submitted');
 const middleText = middle.join('\n\n');
 const voice = await tts(middleText);
