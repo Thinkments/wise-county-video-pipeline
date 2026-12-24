@@ -52,7 +52,9 @@ async function findBrandKitId(name) {
 function agentPrompt(script, title, words) {
   const seconds = Math.round((words / 155) * 60);
   return [
-    title + '. Landscape local TV news broadcast with Corey Spicer as the anchor on camera, using his avatar and voice clone.',
+    title + '. Landscape local news show with Corey Spicer as the host on camera, using his own avatar and voice clone. Never use a stock or public avatar.',
+    'Setting: ' + config.heygen.scene,
+    'Show a small lower-third tag reading "AI Corey" on screen whenever he is on camera.',
     'Use the script below word for word. Do not add, cut or reorder any lines.',
     'Pacing: a normal TV news pace of about 150 to 160 words per minute, with the voice at about ' + config.heygen.voiceSpeed + 'x speed. ' +
       'Do not add pauses, holds or filler to stretch the length. The video should run only as long as the script needs, about ' + seconds + ' seconds.',

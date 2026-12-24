@@ -11,6 +11,8 @@ export const config = {
     mode: process.env.HEYGEN_MODE || 'agent',
     brandKitName: process.env.HEYGEN_BRAND_KIT_NAME || 'Local News Desk',
     // Normal news pace. HeyGen allows 0.5 to 1.5.
+    // Where the avatar appears. Video Agent builds the scene from this text.
+    scene: process.env.HEYGEN_SCENE || 'a generic podcast studio, not a real or recognizable place: dark acoustic-panel wall, warm practical lights, a podcast mic on a boom arm, and a large screen behind him that shows the headlines. No kitchen, sink, appliances or home interior anywhere in the shot.',
     voiceSpeed: Math.min(1.5, Math.max(0.5, num(process.env.HEYGEN_VOICE_SPEED, 1.1))),
   },
   google: {
