@@ -162,20 +162,22 @@ for (let i = 0; i < middle.length; i++) {
 }
 
 // ---------- Middle video: slides timed to the voice ----------
-const parts = [];
-const concatList = [];
+// One clip per slide (a looped still with a slow push-in), joined, then the voice laid over it.
+const slideClips = [];
 for (let i = 0; i < middle.length; i++) {
-  const start = i === 0 ? 0 : paraStarts[i];
-  const end = i === middle.length - 1 ? middleDur : paraStarts[i + 1];
-  concatList.push(`file '${process.cwd()}/${slideFiles[i]}'\nduration ${Math.max(0.5, end - start).toFixed(3)}`);
+  const st = i === 0 ? 0 : paraStarts[i];
+  const en = i === middle.length - 1 ? middleDur : paraStarts[i + 1];
+  const d = Math.max(0.5, en - st);
+  const f = OUT + `/work/slide${i}.mp4`;
+  sh('ffmpeg', ['-y', '-loglevel', 'error', '-loop', '1', '-framerate', '30', '-t', d.toFixed(3), '-i', slideFiles[i],
+    '-vf', `scale=${Math.round(W * 1.06)}:-2,zoompan=z='min(zoom+0.0004,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=30,setsar=1,format=yuv420p`,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', f]);
+  slideClips.push(f);
 }
-concatList.push(`file '${process.cwd()}/${slideFiles[slideFiles.length - 1]}'`);
-await writeFile(OUT + '/work/slides.txt', concatList.join('\n') + '\n');
-// Slow push-in so the stills don't sit dead.
+await writeFile(OUT + '/work/slides.txt', slideClips.map((f) => `file '${process.cwd()}/${f}'`).join('\n') + '\n');
 sh('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', OUT + '/work/slides.txt', '-i', OUT + '/work/middle.audio',
-  '-vf', `scale=${W * 1.06}:-2,zoompan=z='min(zoom+0.0004,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=30,format=yuv420p`,
-  '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-shortest', OUT + '/work/middle.mp4']);
-parts.push('middle');
+  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-ar', '48000', '-ac', '2', OUT + '/work/middle.mp4']);
+log('Middle video: ' + Number(sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', OUT + '/work/middle.mp4'])).toFixed(1) + ' s');
 
 // ---------- Avatar clips: same size, "AI Corey" tag ----------
 const tagFilter = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,` +
