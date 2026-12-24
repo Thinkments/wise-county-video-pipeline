@@ -187,7 +187,10 @@ for (const name of ['hook', 'ai_line', 'closing']) {
 // ---------- Join, then burn captions ----------
 const order = ['hook_t', 'ai_line_t', 'middle', 'closing_t'];
 await writeFile(OUT + '/work/join.txt', order.map((n) => `file '${process.cwd()}/${OUT}/work/${n}.mp4'`).join('\n') + '\n');
-sh('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', OUT + '/work/join.txt', '-c', 'copy', OUT + '/work/joined.mp4']);
+// Re-encode on join: the HeyGen clips and our middle use different time bases, so a plain copy cuts the video short.
+sh('ffmpeg', ['-y', '-loglevel', 'error', ...order.flatMap((n) => ['-i', OUT + `/work/${n}.mp4`]),
+  '-filter_complex', order.map((_, i) => `[${i}:v]setsar=1,fps=30,format=yuv420p[v${i}];[${i}:a]aresample=48000,aformat=channel_layouts=stereo[a${i}]`).join(';') + ';' + order.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${order.length}:v=1:a=1[v][a]`,
+  '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-c:a', 'aac', '-ar', '48000', OUT + '/work/joined.mp4']);
 
 // Caption timeline (ASS): avatar parts spread by word; middle from the voice's word timings.
 const dur = (n) => Number(sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', OUT + `/work/${n}.mp4`]));
