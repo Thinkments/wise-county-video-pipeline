@@ -72,7 +72,8 @@ ${s.source ? `<div class="src">Source: ${s.source}</div>` : ''}${s.town ? `<div 
 async function pickFootage(text, used) {
   const lib = JSON.parse(await readFile(new URL('./footage.json', import.meta.url), 'utf8'));
   const t = text.toLowerCase();
-  const scored = lib.clips.map((c) => ({ c, s: c.tags.filter((g) => t.includes(g)).length - (used.has(c.id) ? 0.5 : 0) })).sort((a, b) => b.s - a.s);
+  // Score by how many tags appear (longer, more specific tags count more); avoid repeating a clip.
+  const scored = lib.clips.map((c) => ({ c, s: c.tags.filter((g) => t.includes(g)).reduce((a, g) => a + 1 + g.split(' ').length * 0.5, 0) - (used.has(c.id) ? 2 : 0) })).sort((a, b) => b.s - a.s);
   const best = scored[0].s > 0 ? scored[0].c : lib.clips.find((c) => c.tags.includes('default'));
   used.add(best.id);
   return best;
@@ -138,10 +139,17 @@ function paragraphTimes(middle, voice, dur) {
     for (const p of middle) { starts.push(voice.words[Math.min(i, voice.words.length - 1)].s); i += words(p); }
     return { starts, words: voice.words };
   }
-  // From pauses: the (n-1) longest pauses are the paragraph breaks.
-  const breaks = (voice.silences || []).filter((s) => s.end > 1 && s.end < dur - 1).sort((a, b) => b.d - a.d).slice(0, middle.length - 1).map((s) => s.end).sort((a, b) => a - b);
-  const starts = [0, ...breaks];
-  while (starts.length < middle.length) starts.push(dur * (starts.length / middle.length));
+  // From pauses: expect each paragraph to start where its share of the words says, then snap to the
+  // longest pause near that point.
+  const total = middle.reduce((s, p) => s + p.length, 0); let acc = 0;
+  const starts = [0];
+  const sil = (voice.silences || []).filter((s) => s.end > 1 && s.end < dur - 0.5);
+  for (let k = 1; k < middle.length; k++) {
+    acc += middle[k - 1].length;
+    const expect = (dur * acc) / total;
+    const near = sil.filter((s) => Math.abs(s.end - expect) < 4 && s.end > starts[k - 1] + 1).sort((a, b) => (b.d - Math.abs(b.end - expect) * 0.05) - (a.d - Math.abs(a.end - expect) * 0.05))[0];
+    starts.push(near ? near.end : expect);
+  }
   // Spread each paragraph's words over its span, by length.
   const ws = [];
   middle.forEach((p, k) => {
@@ -228,6 +236,8 @@ export async function buildMixed({ script, show = 'Wise County Council Roundup',
     '-filter_complex', order.map((_, i) => `[${i}:v]setsar=1,fps=30,format=yuv420p[v${i}];[${i}:a]aresample=48000,aformat=channel_layouts=stereo[a${i}]`).join(';') + ';' + order.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${order.length}:v=1:a=1[v][a]`,
     '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-c:a', 'aac', '-ar', '48000', `${dir}/joined.mp4`]);
   const dd = (n) => probeDur(`${dir}/${n}.mp4`);
+  const streamDur = (f, sel) => Number(sh('ffprobe', ['-v', 'error', '-select_streams', sel, '-show_entries', 'stream=duration', '-of', 'csv=p=0', f]).trim().split('\n')[0]);
+  for (const n of [...order, 'joined']) log('Part ' + n + ': video ' + streamDur(`${dir}/${n}.mp4`, 'v:0').toFixed(2) + ' s, audio ' + streamDur(`${dir}/${n}.mp4`, 'a:0').toFixed(2) + ' s');
   const even = (text, start, len) => { const ws = text.split(/\s+/); return ws.map((w, i) => ({ w, s: start + (i * len) / ws.length, e: start + ((i + 1) * len) / ws.length })); };
   const all = []; let t0 = 0;
   all.push(...even(hook, t0, dd('hook_t'))); t0 += dd('hook_t');
