@@ -4,7 +4,7 @@
 // Tools: headless Chrome for the cards and ffmpeg for the edit (both free at any team size).
 // Keys, balances and emails are never logged: the repo and its logs are public.
 import { mkdir, writeFile, readFile, access } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { hg, download } from './hg.js';
 
 export const AI_LINE = "I'm Corey Spicer's AI twin. The real one's out working, so I read the council notes for you.";
@@ -129,7 +129,7 @@ async function reuseMiddle(prevDir, dir) {
   const start = (rep.avatarSeconds.hook || 0) + (rep.avatarSeconds.ai_line || 0);
   const len = rep.middleSeconds;
   sh('ffmpeg', ['-y', '-loglevel', 'error', '-ss', start.toFixed(3), '-t', len.toFixed(3), '-i', prevDir + '/mixed-test.mp4', '-vn', '-c:a', 'pcm_s16le', '-ar', '48000', dir + '/middle.wav']);
-  const out = execFileSync('ffmpeg', ['-hide_banner', '-i', dir + '/middle.wav', '-af', 'silencedetect=n=-35dB:d=0.25', '-f', 'null', '-'], { stdio: ['ignore', 'ignore', 'pipe'] }).toString();
+  const out = spawnSync('ffmpeg', ['-hide_banner', '-i', dir + '/middle.wav', '-af', 'silencedetect=n=-35dB:d=0.25', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).stderr || '';
   return { file: dir + '/middle.wav', words: [], silences: [...out.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)].map((m) => ({ end: +m[1], d: +m[2] })), charged: false };
 }
 function paragraphTimes(middle, voice, dur) {
