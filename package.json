@@ -5,8 +5,6 @@
   "type": "module",
   "scripts": {
     "pipeline": "node src/main.js",
-    "setup-youtube": "node scripts/setup-youtube-auth.js",
-    "discover-heygen": "node scripts/discover-heygen.js",
     "test": "node src/main.js --dry-run"
   },
   "dependencies": {
