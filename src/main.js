@@ -48,7 +48,18 @@ async function main() {
 
     const title = titleFor(si.date);
     log('STEP 2/5 - Making the HeyGen video (' + config.heygen.mode + ' mode)');
-    const v = await makeVideo(spoken, title);
+    let v;
+    if (config.heygen.mode === 'mixed') {
+      // Corey's avatar opens, the reused AI line and ThinkMents closing bookend it, his cloned voice carries the middle.
+      const { buildMixed, uploadToHeygenMedia } = await import('./mixed/build.js');
+      const show = config.script.prefix.toLowerCase().includes('roundup') ? 'Wise County Council Roundup' : "What's New in Wise County";
+      const r = await buildMixed({ script: spoken, show, date: si.date, outDir: 'out' });
+      log('Mixed video: ' + Math.round(r.report.totalSeconds) + ' s, new HeyGen charges about $' + (r.report.newCharges.avatar + r.report.newCharges.voice).toFixed(2));
+      if (config.testMode) await uploadToHeygenMedia(r.file, 'video/mp4');
+      v = { duration: r.report.totalSeconds, localFile: r.file, pageUrl: '' };
+    } else {
+      v = await makeVideo(spoken, title);
+    }
     dur = v.duration;
     log('Video ready: ' + (dur ? Math.round(dur) + ' s' : 'length unknown') + (v.pageUrl ? ' ' + v.pageUrl : ''));
     await summary([
@@ -61,13 +72,13 @@ async function main() {
 
     if (config.testMode) { log('=== Test run complete ==='); return; }
 
-    lp = await downloadVideo(v.videoUrl);
+    lp = v.localFile || (await downloadVideo(v.videoUrl));
     log('STEP 3/5 - Uploading to YouTube');
     const yt = await uploadToYouTube(lp, { title, date: si.date });
     ytId = yt.videoId; ytUrl = yt.videoUrl;
     log('STEP 4/5 - Updating site');
     await updateSite({ videoUrl: ytUrl, videoId: ytId, title, date: si.date, duration: dur });
-    if (lp) await unlink(lp).catch(() => {});
+    if (lp && !v.localFile) await unlink(lp).catch(() => {});
     log('STEP 5/5 - Logging');
     log('=== Pipeline complete === YouTube: ' + ytUrl);
     await summary(['- YouTube: ' + ytUrl]);

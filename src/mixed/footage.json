@@ -1,0 +1,14 @@
+{
+  "license": "Mixkit Free License: free for commercial use including YouTube and marketing, no attribution or sign-up required (mixkit.co/license, mixkit.co/llm-info, read Dec 25, 2026). Generic stock: never caption or describe it as Wise County or any named town.",
+  "clips": [
+    { "id": 41397, "title": "Farm fields in an aerial view on a cloudy day", "tags": ["land", "acres", "property", "farm", "rural", "road"] },
+    { "id": 51590, "title": "River water splashing on rocks on a sunny day", "tags": ["water", "gallons", "plant", "treatment", "drought", "utility"] },
+    { "id": 18312, "title": "Rain falling on the water of a lake seen up close", "tags": ["rain", "lake", "water", "drainage"] },
+    { "id": 23219, "title": "Long hallway in data center", "tags": ["data center", "server", "technology", "internet", "broadband"] },
+    { "id": 36897, "title": "Silhouettes of a business meeting", "tags": ["manager", "hire", "interview", "council", "meeting", "search", "appoint", "vote", "board"] },
+    { "id": 9624, "title": "Storm clouds moving in the sky", "tags": ["emergency", "storm", "wildfire", "disaster", "weather", "fire"] },
+    { "id": 4075, "title": "Countryside meadow", "tags": ["canceled", "cancelled", "next meeting", "rural", "town"] },
+    { "id": 12550, "title": "Bokeh of Christmas tree lights", "tags": ["christmas", "holiday", "merry"] },
+    { "id": 35096, "title": "Countryside field at sunset, time-lapse", "tags": ["default"] }
+  ]
+}

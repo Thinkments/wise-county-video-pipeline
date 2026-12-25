@@ -8,7 +8,8 @@ export const config = {
     voiceId: process.env.HEYGEN_VOICE_ID,
     baseUrl: 'https://api.heygen.com',
     // "agent" = HeyGen Video Agent (brand kit, b-roll, captions); "avatar" = plain avatar on a color background.
-    mode: process.env.HEYGEN_MODE || 'agent',
+    // "mixed" = his avatar only for the opening, AI line and closing; cloned voice and our own footage and cards in the middle (about $0.22 a video).
+    mode: process.env.HEYGEN_MODE || 'mixed',
     brandKitName: process.env.HEYGEN_BRAND_KIT_NAME || 'Local News Desk',
     // Normal news pace. HeyGen allows 0.5 to 1.5.
     // Where the avatar appears. Video Agent builds the scene from this text.

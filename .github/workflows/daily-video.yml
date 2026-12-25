@@ -23,6 +23,9 @@ on:
       voice_speed:
         description: 'Voice speed, 0.5 to 1.5'
         default: '1.1'
+      reuse_run_id:
+        description: 'Mixed test only: reuse the voice from this earlier mixed run (no new charge)'
+        default: ''
       run_kind:
         description: 'video (normal), probe (free HeyGen checks) or mixed (avatar open/close + AI voice + our graphics, test only)'
         default: 'video'
@@ -43,6 +46,8 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
       - name: Run pipeline
         env:
           HEYGEN_API_KEY: ${{ secrets.HEYGEN_API_KEY }}
@@ -72,9 +77,14 @@ jobs:
           HEYGEN_AVATAR_ID: ${{ secrets.HEYGEN_AVATAR_ID }}
           HEYGEN_VOICE_ID: ${{ secrets.HEYGEN_VOICE_ID }}
         run: node src/mixed/probe.js
-      - name: Install ffmpeg
-        if: ${{ inputs.run_kind == 'mixed' }}
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - name: Get the earlier mixed test
+        if: ${{ inputs.run_kind == 'mixed' && inputs.reuse_run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: mixed-results
+          path: prev
+          run-id: ${{ inputs.reuse_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Mixed test video
         if: ${{ inputs.run_kind == 'mixed' }}
         env:
@@ -82,7 +92,11 @@ jobs:
           HEYGEN_AVATAR_ID: ${{ secrets.HEYGEN_AVATAR_ID }}
           HEYGEN_VOICE_ID: ${{ secrets.HEYGEN_VOICE_ID }}
           SCRIPT_TEXT: ${{ inputs.script_text }}
-        run: node src/mixed/build.js
+          REUSE_DIR: ${{ inputs.reuse_run_id != '' && 'prev' || '' }}
+          MIXED_HOOK_TITLE: ${{ inputs.reuse_run_id != '' && 'Mixed test hook' || '' }}
+          MIXED_NO_NEW_CHARGES: ${{ inputs.reuse_run_id != '' && 'true' || 'false' }}
+          MIXED_SLIDES_SPEC: ${{ inputs.reuse_run_id != '' && 'src/mixed/test-slides.json' || '' }}
+        run: node src/mixed/run-test.js
       - name: Keep results for 3 days
         if: ${{ always() && (inputs.run_kind == 'probe' || inputs.run_kind == 'mixed') }}
         uses: actions/upload-artifact@v4
