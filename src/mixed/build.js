@@ -79,12 +79,16 @@ async function pickFootage(text, used) {
   return best;
 }
 async function fetchClip(id, dir) {
-  const f = `${dir}/stock-${id}.mp4`;
+  // Download once, then make a clean 30 fps, full-frame, silent copy so it loops without dropped frames.
+  const raw = `${dir}/stock-${id}-raw.mp4`, f = `${dir}/stock-${id}.mp4`;
   if (await exists(f)) return f;
+  let ok = false;
   for (const q of ['1080', '720', '360']) {
-    try { await download(`https://assets.mixkit.co/videos/${id}/${id}-${q}.mp4`, f); return f; } catch {}
+    try { await download(`https://assets.mixkit.co/videos/${id}/${id}-${q}.mp4`, raw); ok = true; break; } catch {}
   }
-  throw new Error('Could not download stock clip ' + id);
+  if (!ok) throw new Error('Could not download stock clip ' + id);
+  sh('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-an', '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', f]);
+  return f;
 }
 
 // ---------- HeyGen ----------
@@ -219,13 +223,13 @@ export async function buildMixed({ script, show = 'Wise County Council Roundup',
     const a = i === 0 ? 0 : pt.starts[i], b = i === middle.length - 1 ? middleDur : pt.starts[i + 1];
     const d = Math.max(0.5, b - a);
     sh('ffmpeg', ['-y', '-loglevel', 'error', '-stream_loop', '-1', '-i', src, '-i', `${dir}/card${i}.png`, '-t', d.toFixed(3),
-      '-filter_complex', `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,eq=brightness=-0.06:saturation=0.9,setsar=1[bg];[bg][1:v]overlay=0:0,setpts=N/(30*TB),format=yuv420p[v]`, '-r', '30',
+      '-filter_complex', `[0:v]eq=brightness=-0.06:saturation=0.9[bg];[bg][1:v]overlay=0:0,format=yuv420p[v]`, '-r', '30',
       '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', `${dir}/seg${i}.mp4`]);
     segs.push(`${dir}/seg${i}.mp4`);
   }
   await writeFile(`${dir}/segs.txt`, segs.map((f) => `file '${process.cwd()}/${f}'`).join('\n') + '\n');
-  // Looped stock clips carry broken timestamps, so re-encode with clean ones instead of copying.
-  sh('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${dir}/segs.txt`, '-i', voice.file, '-map', '0:v', '-map', '1:a', '-vf', 'setpts=N/(30*TB),fps=30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-ar', '48000', '-ac', '2', `${dir}/middle.mp4`]);
+  // Re-encode on join so the segments line up cleanly with the voice.
+  sh('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${dir}/segs.txt`, '-i', voice.file, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-ar', '48000', '-ac', '2', `${dir}/middle.mp4`]);
 
   // Avatar clips: same size, "AI Corey" tag.
   const tag = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,setsar=1,drawbox=x=iw-330:y=56:w=250:h=58:color=0xf5a623@1:t=fill,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='AI COREY':fontcolor=0x111111:fontsize=30:x=w-312:y=70,format=yuv420p`;
